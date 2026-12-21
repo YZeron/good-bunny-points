@@ -170,29 +170,6 @@
 
     .icon-btn:active { transform: scale(0.95); }
 
-    .tabs-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      background: var(--pill-bg);
-      border: 1.5px solid var(--pill-border);
-      border-radius: 999px;
-      padding: 4px;
-      box-shadow: var(--shadow);
-    }
-
-    .tab-btn {
-      height: 38px;
-      border: none;
-      border-radius: 999px;
-      background: transparent;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 21px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
     .tab-btn.active {
       background: var(--surface-2);
       color: var(--text);
@@ -338,7 +315,7 @@
 
     .reactions-row {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
     }
 
@@ -550,6 +527,63 @@
     }
 
     .hidden { display: none !important; }
+
+    		/* ── Меню «⋯» ── */
+		.menu-wrap {
+			position: relative;
+		}
+
+		.menu {
+			position: absolute;
+			right: 0;
+			top: calc(100% + 8px);
+			background: var(--pill-bg);
+			border: 1.5px solid var(--pill-border);
+			border-radius: 16px;
+			box-shadow: var(--shadow);
+			padding: 6px;
+			display: flex;
+			flex-direction: column;
+			gap: 2px;
+			min-width: 200px;
+			z-index: 30;
+		}
+
+		.menu button {
+			border: 0;
+			background: transparent;
+			text-align: left;
+			padding: 10px 12px;
+			border-radius: 12px;
+			font-family: inherit;
+			font-size: 18px;
+			font-weight: 700;
+			color: var(--text);
+			cursor: pointer;
+			white-space: nowrap;
+		}
+
+		.menu button:hover {
+			background: var(--surface-2);
+		}
+
+		/* just because */
+		.just-because {
+			border: 1.5px dashed var(--pill-border);
+			background: transparent;
+			border-radius: 999px;
+			padding: 12px;
+			font-family: inherit;
+			font-size: 21px;
+			font-weight: 700;
+			color: var(--muted);
+			cursor: pointer;
+		}
+
+		.just-because:hover {
+			background: var(--surface-2);
+			color: var(--text);
+		}
   </style>
 </head>
 <body>
@@ -568,15 +602,16 @@
           <span>🔥</span>
           <span id="streakCount">0</span>
         </div>
-        <button id="themeToggleBtn" class="icon-btn" type="button" title="Тема">🌙</button>
-        <button id="switchRoomOrRoleBtn" class="icon-btn hidden" type="button" title="Сменить роль или комнату">⇄</button>
+        <div class="menu-wrap">
+          <button id="menuBtn" class="icon-btn" aria-label="Меню">⋯</button>
+          <div id="menuDropdown" class="menu hidden">
+            <button id="menuTheme">🌙 Сменить тему</button>
+            <button id="menuHistory">📖 История</button>
+            <button id="menuRoom">⇄ Сменить комнату</button>
+          </div>
+        </div>
       </div>
     </header>
-
-    <nav id="tabsBar" class="tabs-bar hidden">
-      <button id="tabMainBtn" class="tab-btn active" type="button">Главная</button>
-      <button id="tabHistoryBtn" class="tab-btn" type="button">История</button>
-    </nav>
 
     <section id="setupScreen" class="card-panel">
       <div style="font-size: 24px; font-weight: 700;">Комната / код пары</div>
@@ -637,9 +672,13 @@
           <span class="reaction-emoji">🥰</span>
           <span>love you</span>
         </button>
-        <button class="reaction-btn" type="button" data-reaction="more pls 🐾">
-          <span class="reaction-emoji">🐾</span>
+        <button class="reaction-btn" type="button" data-reaction="more pls 🥺">
+          <span class="reaction-emoji">🥺</span>
           <span>more pls</span>
+        </button>
+          <button class="reaction-btn" type="button" data-reaction="pawkiss 🐾">
+          <span class="reaction-emoji">🐾</span>
+          <span>pawkiss</span>
         </button>
       </section>
 
@@ -648,8 +687,6 @@
         <span id="myPointsVal">0</span>
         <span class="total-badge">+?</span>
         <span>total</span>
-        <span class="total-sep">·</span>
-        <span id="partnerSummary">партнёр: 0</span>
       </section>
 
       <!-- Нижние кнопки: только подставляют комментарий в поле -->
@@ -662,7 +699,6 @@
         <button id="begBtn" class="action-pill beg" type="button">🥺 beg</button>
         <button id="noteBtn" class="action-pill note" type="button">💌 note</button>
         <button id="giftBtn" class="action-pill gift" type="button">🎁 gift</button>
-        <button id="pawBtn" class="action-pill paw full" type="button">🐾 pawkiss</button>
       </section>
 
       <!-- Панель отправки: комментарий + количество очков -->
@@ -684,6 +720,7 @@
           <button class="delta-chip pos" type="button" data-delta="50">+50</button>
           <button class="delta-chip pos" type="button" data-delta="100">+100</button>
         </div>
+        <button id="justBecauseBtn" class="just-because" type="button">just because ✨</button>
       </section>
     </main>
 
@@ -789,17 +826,12 @@
     };
 
     const setupScreen = document.getElementById('setupScreen');
-    const tabsBar = document.getElementById('tabsBar');
-    const tabMainBtn = document.getElementById('tabMainBtn');
-    const tabHistoryBtn = document.getElementById('tabHistoryBtn');
     const mainTab = document.getElementById('mainTab');
     const historyTab = document.getElementById('historyTab');
     const pairCodeInput = document.getElementById('pairCodeInput');
     const noteInput = document.getElementById('noteInput');
     const setupStatus = document.getElementById('setupStatus');
     const syncStatus = document.getElementById('syncStatus');
-    const switchRoomOrRoleBtn = document.getElementById('switchRoomOrRoleBtn');
-    const themeToggleBtn = document.getElementById('themeToggleBtn');
     const streakPill = document.getElementById('streakPill');
     const streakCount = document.getElementById('streakCount');
     const undoBtn = document.getElementById('undoBtn');
@@ -810,7 +842,6 @@
     const eventReason = document.getElementById('eventReason');
     const eventMeta = document.getElementById('eventMeta');
     const myPointsVal = document.getElementById('myPointsVal');
-    const partnerSummary = document.getElementById('partnerSummary');
     const historyList = document.getElementById('historyList');
     const brandSub = document.getElementById('brandSub');
     const brandTitle = document.getElementById('brandTitle');
@@ -829,7 +860,6 @@
 
     function applyTheme() {
       document.body.classList.toggle('dark', state.dark);
-      themeToggleBtn.textContent = state.dark ? '☀️' : '🌙';
       localStorage.setItem(STORAGE_KEYS.theme, state.dark ? 'dark' : 'light');
     }
 
@@ -916,10 +946,8 @@
 
       if (!ready) {
         setupScreen.classList.remove('hidden');
-        tabsBar.classList.add('hidden');
         mainTab.classList.add('hidden');
         historyTab.classList.add('hidden');
-        switchRoomOrRoleBtn.classList.add('hidden');
         streakPill.classList.add('hidden');
         applyAppleEmojis();
         return;
@@ -927,11 +955,6 @@
 
       const partner = getPartner(state.role);
       setupScreen.classList.add('hidden');
-      tabsBar.classList.remove('hidden');
-      switchRoomOrRoleBtn.classList.remove('hidden');
-
-      tabMainBtn.classList.toggle('active', state.activeTab === 'main');
-      tabHistoryBtn.classList.toggle('active', state.activeTab === 'history');
       mainTab.classList.toggle('hidden', state.activeTab !== 'main');
       historyTab.classList.toggle('hidden', state.activeTab !== 'history');
 
@@ -939,7 +962,6 @@
       brandTitle.textContent = 'bunny';
 
       myPointsVal.textContent = String(state.points[state.role] ?? 0);
-      partnerSummary.textContent = `${partner}: ${state.points[partner] ?? 0}`;
 
       updateDailyStreak();
 
@@ -1154,30 +1176,44 @@
       }
     }
 
-    themeToggleBtn.addEventListener('click', () => {
-      state.dark = !state.dark;
-      render();
-    });
+		/* ── Меню «⋯» ── */
+		const menuBtn = document.getElementById('menuBtn');
+		const menuDropdown = document.getElementById('menuDropdown');
 
-    switchRoomOrRoleBtn.addEventListener('click', () => {
-      pairCodeInput.value = state.pairCode;
-      state.forceSetup = true;
-      render();
-    });
+		menuBtn.addEventListener('click', (e) => {
+			e.stopPropagation();
+			menuDropdown.classList.toggle('hidden');
+		});
 
-    tabMainBtn.addEventListener('click', () => {
-      state.activeTab = 'main';
-      render();
-    });
+		document.addEventListener('click', (e) => {
+			if (!menuDropdown.contains(e.target)) menuDropdown.classList.add('hidden');
+		});
 
-    tabHistoryBtn.addEventListener('click', () => {
-      state.activeTab = 'history';
-      render();
-    });
+		document.getElementById('menuTheme').addEventListener('click', () => {
+			menuDropdown.classList.add('hidden');
+			state.dark = !state.dark;
+			render();
+		});
 
-    document.querySelectorAll('.role-card-btn').forEach((btn) => {
-      btn.addEventListener('click', () => selectRoleAndConnect(btn.dataset.role));
-    });
+		document.getElementById('menuHistory').addEventListener('click', () => {
+			menuDropdown.classList.add('hidden');
+			state.activeTab = state.activeTab === 'main' ? 'history' : 'main';
+			render();
+		});
+
+		document.getElementById('menuRoom').addEventListener('click', () => {
+			menuDropdown.classList.add('hidden');
+			pairCodeInput.value = state.pairCode;
+			state.forceSetup = true;
+			render();
+		});
+
+		/* Сообщение без очков */
+		document.getElementById('justBecauseBtn').addEventListener('click', async () => {
+			const text = noteInput.value.trim() || 'just because ✨';
+			noteInput.value = '';
+			await sendEvent(0, text);
+		});
 
     /* Нижние кнопки: подставляют подпись в поле комментария, не отправляют */
     function fillReason(key) {
@@ -1189,7 +1225,6 @@
     document.getElementById('begBtn').addEventListener('click', () => fillReason('beg'));
     document.getElementById('noteBtn').addEventListener('click', () => fillReason('note'));
     document.getElementById('giftBtn').addEventListener('click', () => fillReason('gift'));
-    document.getElementById('pawBtn').addEventListener('click', () => fillReason('pawkiss'));
 
     /* Дельты: отправляют выбранное количество очков с текущим комментарием */
     document.querySelectorAll('.delta-chip').forEach((btn) => {
