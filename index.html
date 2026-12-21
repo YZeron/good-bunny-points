@@ -817,23 +817,40 @@
     }
 
     function updateDailyStreak() {
-      const todayEvents = state.history.filter((ev) => isSameLocalDay(ev.createdAt));
-      let plusSum = 0;
-      let minusSum = 0;
-      let plusCount = 0;
+      // Группируем события по локальным дням
+      const byDay = new Map();
+      for (const ev of state.history) {
+        if (ev.delta === 0) continue; // реакции не влияют на стрик
+        const key = new Date(ev.createdAt).toDateString();
+        if (!byDay.has(key)) byDay.set(key, { plus: 0, minus: 0 });
+        const day = byDay.get(key);
+        if (ev.delta > 0) day.plus += ev.delta;
+        else day.minus += Math.abs(ev.delta);
+      }
+      const isGood = (d) => d.plus > d.minus;
+      const dayKey = (offset) => {
+        const d = new Date();
+        d.setDate(d.getDate() - offset);
+        return d.toDateString();
+      };
 
-      for (const ev of todayEvents) {
-        if (ev.delta > 0) {
-          plusSum += ev.delta;
-          plusCount += 1;
-        } else if (ev.delta < 0) {
-          minusSum += Math.abs(ev.delta);
+      let streak = 0;
+      const today = byDay.get(dayKey(0));
+      if (today && !isGood(today)) {
+        streak = 0; // сегодня уже «испорчен» — серия прервана
+      } else {
+        let offset = today ? 1 : 0; // сегодня хорошо или ещё пусто — считаем от вчерашнего
+        if (today) streak = 1;
+        while (true) {
+          const d = byDay.get(dayKey(offset));
+          if (d && isGood(d)) { streak += 1; offset += 1; }
+          else break;
         }
       }
 
-      if (plusSum > minusSum && plusSum > 0) {
+      if (streak >= 1) {
         streakPill.classList.remove('hidden');
-        streakCount.textContent = String(plusCount);
+        streakCount.textContent = String(streak);
       } else {
         streakPill.classList.add('hidden');
       }
@@ -886,8 +903,8 @@
 
       updateDailyStreak();
 
-      // Звезда показывает последнее событие ПАРЫ (и очки, и реакции)
-      const latest = state.history[0] || null;
+      // Звезда показывает последнее событие ОППОНЕНТА (и очки, и реакции)
+      const latest = state.history.find((ev) => ev.actor !== state.role) || null;
       if (latest) {
         applyStarColor(latest.delta);
         if (latest.delta === 0) {
@@ -977,7 +994,7 @@
           .select('actor_role, target_role, delta, reason, created_at')
           .eq('pair_id', state.pairId)
           .order('created_at', { ascending: false })
-          .limit(30)
+          .limit(200)
       ]);
 
       if (pErr) throw pErr;
