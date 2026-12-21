@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.yzeron.bunnypoints",
+        "sha256_cert_fingerprints": ["23:22:E3:6B:4A:9F:15:68:5E:D3:B6:39:A3:01:85:6F:BB:87:C9:E7:B8:15:A8:0B:03:E4:F7:31:EA:62:51:1F"]
+      }
+    }]
