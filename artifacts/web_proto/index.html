@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bunny-points</title>
+  <style>
+    :root {
+      --bg: #fff5f8;
+      --card: #ffffff;
+      --border: #ffd1e1;
+      --text: #3a1f2b;
+      --muted: #8c5a6a;
+      --pos-bg: #dcfce7;
+      --pos-border: #34d399;
+      --pos-text: #0f6b46;
+      --neg-bg: #ffe4e8;
+      --neg-border: #fb7185;
+      --neg-text: #b42343;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 40px;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .role-switch {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border: 2.5px solid var(--border);
+      border-radius: 26px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(255, 92, 138, 0.09);
+    }
+
+    .code-input {
+      width: 100%;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+      text-transform: uppercase;
+      color: var(--text);
+      background: #fff9fb;
+    }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    .role-btn {
+      border-radius: 24px;
+      padding: 26px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s ease;
+    }
+
+    .role-btn:active { transform: scale(0.97); }
+
+    .role-btn.wife {
+      background: #ffe0ea;
+      border: 3px solid #ff8cb2;
+    }
+
+    .role-btn.husband {
+      background: #e0f0ff;
+      border: 3px solid #7cb8ff;
+    }
+
+    .role-symbol { font-size: 46px; font-weight: 900; line-height: 1.1; }
+    .role-name { font-size: 15px; font-weight: 700; color: #5a3b48; }
+
+    .sub-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .status-text {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    .points-big {
+      font-size: 52px;
+      font-weight: 900;
+      line-height: 1.1;
+      margin: 6px 0 12px;
+    }
+
+    .partner-pill {
+      display: inline-block;
+      background: #fff0f5;
+      color: #b54970;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    .section-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #6b4251;
+      margin: 2px 0 6px;
+    }
+
+    .delta-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .delta-btn {
+      height: 58px;
+      border-radius: 18px;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .delta-btn:active { transform: scale(0.96); }
+    .delta-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .delta-btn.neg {
+      background: var(--neg-bg);
+      border: 2.5px solid var(--neg-border);
+      color: var(--neg-text);
+    }
+
+    .delta-btn.pos {
+      background: var(--pos-bg);
+      border: 2.5px solid var(--pos-border);
+      color: var(--pos-text);
+    }
+
+    .history-box {
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 20px;
+      padding: 14px;
+      border: 1.5px solid #f5dbe4;
+    }
+
+    .history-list {
+      list-style: none;
+      margin: 8px 0 0;
+      padding: 0;
+      max-height: 220px;
+      overflow: auto;
+    }
+
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 7px 0;
+      border-bottom: 1px solid #f4e6eb;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .history-item:last-child { border-bottom: none; }
+    .pos-val { color: var(--pos-text); font-weight: 800; }
+    .neg-val { color: var(--neg-text); font-weight: 800; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <h1 class="title">Good bunny points</h1>
+      <div class="top-actions">
+        <button id="changePairBtn" class="role-switch hidden" type="button"></button>
+        <button id="switchRoleBtn" class="role-switch hidden" type="button"></button>
+      </div>
+    </div>
+
+    <!-- Экран кода пары и выбора роли -->
+    <section id="setupScreen" class="card">
+      <div class="sub-label">Общий код пары (одинаковый на двух устройствах)</div>
+      <input
+        id="pairCodeInput"
+        class="code-input"
+        type="text"
+        maxlength="24"
+        placeholder="НАПРИМЕР: BUNNY-01"
+      />
+
+      <div class="sub-label" style="margin-top: 16px;">Кто сейчас открыл приложение?</div>
+      <div class="role-grid">
+        <button class="role-btn wife" type="button" data-role="妻">
+          <span class="role-symbol">妻</span>
+          <span class="role-name">Жена</span>
+        </button>
+        <button class="role-btn husband" type="button" data-role="夫">
+          <span class="role-symbol">夫</span>
+          <span class="role-name">Муж</span>
+        </button>
+      </div>
+
+      <div id="setupStatus" class="status-text"></div>
+    </section>
+
+    <!-- Главный экран -->
+    <main id="mainScreen" class="hidden">
+      <section class="card">
+        <div id="myRoleLabel" class="sub-label"></div>
+        <div id="myPointsValue" class="points-big">0</div>
+        <div id="partnerPointsPill" class="partner-pill"></div>
+        <div id="syncStatus" class="status-text"></div>
+      </section>
+
+      <div id="actionLabel" class="section-label"></div>
+
+      <div class="delta-row">
+        <button class="delta-btn neg" type="button" data-delta="-100">-100</button>
+        <button class="delta-btn neg" type="button" data-delta="-50">-50</button>
+        <button class="delta-btn neg" type="button" data-delta="-10">-10</button>
+        <button class="delta-btn neg" type="button" data-delta="-1">-1</button>
+      </div>
+
+      <div class="delta-row">
+        <button class="delta-btn pos" type="button" data-delta="1">+1</button>
+        <button class="delta-btn pos" type="button" data-delta="10">+10</button>
+        <button class="delta-btn pos" type="button" data-delta="50">+50</button>
+        <button class="delta-btn pos" type="button" data-delta="100">+100</button>
+      </div>
+
+      <section class="history-box">
+        <div class="sub-label">Последние действия (Supabase)</div>
+        <ul id="historyList" class="history-list">
+          <li class="history-item"><span class="sub-label">Пока пусто</span></li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const SUPABASE_URL = 'https://ipsicrmxhahtssfgxchk.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_f-2gjDP215IS6_BEYEPbmQ_z4THX9wq';
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const STORAGE_KEYS = {
+      role: 'bunny_role',
+      pairCode: 'bunny_pair_code'
+    };
+
+    const state = {
+      role: localStorage.getItem(STORAGE_KEYS.role) || null,
+      pairCode: localStorage.getItem(STORAGE_KEYS.pairCode) || 'BUNNY-01',
+      pairId: null,
+      points: { '妻': 0, '夫': 0 },
+      history: [],
+      busy: false,
+      channel: null
+    };
+
+    const setupScreen = document.getElementById('setupScreen');
+    const mainScreen = document.getElementById('mainScreen');
+    const pairCodeInput = document.getElementById('pairCodeInput');
+    const setupStatus = document.getElementById('setupStatus');
+    const syncStatus = document.getElementById('syncStatus');
+    const changePairBtn = document.getElementById('changePairBtn');
+    const switchRoleBtn = document.getElementById('switchRoleBtn');
+    const myRoleLabel = document.getElementById('myRoleLabel');
+    const myPointsValue = document.getElementById('myPointsValue');
+    const partnerPointsPill = document.getElementById('partnerPointsPill');
+    const actionLabel = document.getElementById('actionLabel');
+    const historyList = document.getElementById('historyList');
+
+    pairCodeInput.value = state.pairCode;
+
+    function getPartner(role) {
+      return role === '妻' ? '夫' : '妻';
+    }
+
+    function formatTime(isoString) {
+      const d = isoString ? new Date(isoString) : new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function render() {
+      const ready = Boolean(state.role && state.pairId);
+
+      if (!ready) {
+        setupScreen.classList.remove('hidden');
+        mainScreen.classList.add('hidden');
+        switchRoleBtn.classList.add('hidden');
+        changePairBtn.classList.add('hidden');
+        return;
+      }
+
+      const partner = getPartner(state.role);
+      setupScreen.classList.add('hidden');
+      mainScreen.classList.remove('hidden');
+      switchRoleBtn.classList.remove('hidden');
+      changePairBtn.classList.remove('hidden');
+
+      changePairBtn.textContent = state.pairCode;
+      switchRoleBtn.textContent = `⇄ ${state.role}`;
+      myRoleLabel.textContent = `Твой счёт (${state.role})`;
+      myPointsValue.textContent = String(state.points[state.role] ?? 0);
+      partnerPointsPill.textContent = `Счёт ${partner}: ${state.points[partner] ?? 0}`;
+      actionLabel.textContent = `Начислить / списать у ${partner}:`;
+
+      document.querySelectorAll('.delta-btn').forEach((b) => {
+        b.disabled = state.busy;
+      });
+
+      if (state.history.length === 0) {
+        historyList.innerHTML = '<li class="history-item"><span class="sub-label">Пока пусто</span></li>';
+        return;
+      }
+
+      historyList.innerHTML = state.history.map((item) => {
+        const sign = item.delta > 0 ? '+' : '';
+        const cls = item.delta > 0 ? 'pos-val' : 'neg-val';
+        return `<li class="history-item">
+          <span>${item.time}  ${item.actor} → ${item.target}</span>
+          <span class="${cls}">${sign}${item.delta}</span>
+        </li>`;
+      }).join('');
+    }
+
+    async function ensurePair(rawCode) {
+      const cleanCode = (rawCode || '').trim().toUpperCase();
+      if (!cleanCode) {
+        throw new Error('Введи код пары');
+      }
+
+      let { data: pair, error: selErr } = await supabase
+        .from('pairs')
+        .select('id, code')
+        .eq('code', cleanCode)
+        .maybeSingle();
+
+      if (selErr) throw selErr;
+
+      if (!pair) {
+        const { data: created, error: insErr } = await supabase
+          .from('pairs')
+          .insert({ code: cleanCode })
+          .select('id, code')
+          .single();
+        if (insErr) throw insErr;
+        pair = created;
+
+        const { error: profErr } = await supabase.from('profiles').insert([
+          { pair_id: pair.id, role: '妻', points: 0 },
+          { pair_id: pair.id, role: '夫', points: 0 }
+        ]);
+        if (profErr) throw profErr;
+      }
+
+      state.pairCode = pair.code;
+      state.pairId = pair.id;
+      localStorage.setItem(STORAGE_KEYS.pairCode, state.pairCode);
+      return pair;
+    }
+
+    async function refreshPairData() {
+      if (!state.pairId) return;
+
+      const [{ data: profiles, error: pErr }, { data: events, error: eErr }] = await Promise.all([
+        supabase.from('profiles').select('role, points').eq('pair_id', state.pairId),
+        supabase
+          .from('point_events')
+          .select('actor_role, target_role, delta, created_at')
+          .eq('pair_id', state.pairId)
+          .order('created_at', { ascending: false })
+          .limit(20)
+      ]);
+
+      if (pErr) throw pErr;
+      if (eErr) throw eErr;
+
+      const nextPoints = { '妻': 0, '夫': 0 };
+      for (const row of profiles || []) {
+        if (row.role === '妻' || row.role === '夫') {
+          nextPoints[row.role] = Number(row.points ?? 0);
+        }
+      }
+
+      state.points = nextPoints;
+      state.history = (events || []).map((ev) => ({
+        actor: ev.actor_role,
+        target: ev.target_role,
+        delta: Number(ev.delta),
+        time: formatTime(ev.created_at)
+      }));
+
+      syncStatus.textContent = `Пара ${state.pairCode} · синхронизировано`;
+      render();
+    }
+
+    async function subscribeRealtime(pairId) {
+      if (state.channel) {
+        await supabase.removeChannel(state.channel);
+        state.channel = null;
+      }
+
+      state.channel = supabase
+        .channel(`bunny-pair-${pairId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'profiles',
+            filter: `pair_id=eq.${pairId}`
+          },
+          async () => {
+            try {
+              await refreshPairData();
+            } catch (err) {
+              syncStatus.textContent = `Ошибка обновления: ${err.message}`;
+            }
+          }
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'point_events',
+            filter: `pair_id=eq.${pairId}`
+          },
+          async () => {
+            try {
+              await refreshPairData();
+            } catch (err) {
+              syncStatus.textContent = `Ошибка обновления: ${err.message}`;
+            }
+          }
+        )
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            syncStatus.textContent = `Пара ${state.pairCode} · онлайн`;
+          }
+        });
+    }
+
+    async function selectRoleAndConnect(role) {
+      setupStatus.textContent = 'Подключаемся к Supabase...';
+      try {
+        await ensurePair(pairCodeInput.value);
+        state.role = role;
+        localStorage.setItem(STORAGE_KEYS.role, role);
+        await refreshPairData();
+        await subscribeRealtime(state.pairId);
+        setupStatus.textContent = '';
+        render();
+      } catch (err) {
+        setupStatus.textContent = `Ошибка: ${err.message || err}`;
+      }
+    }
+
+    document.querySelectorAll('.role-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectRoleAndConnect(btn.dataset.role);
+      });
+    });
+
+    switchRoleBtn.addEventListener('click', () => {
+      state.role = null;
+      localStorage.removeItem(STORAGE_KEYS.role);
+      render();
+    });
+
+    changePairBtn.addEventListener('click', async () => {
+      if (state.channel) {
+        await supabase.removeChannel(state.channel);
+        state.channel = null;
+      }
+      state.pairId = null;
+      render();
+    });
+
+    document.querySelectorAll('.delta-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!state.role || !state.pairId || state.busy) return;
+        const delta = Number(btn.dataset.delta);
+        const target = getPartner(state.role);
+
+        state.busy = true;
+        syncStatus.textContent = 'Сохраняем...';
+        render();
+
+        try {
+          const { error } = await supabase.rpc('apply_bunny_points', {
+            p_pair_id: state.pairId,
+            p_actor_role: state.role,
+            p_target_role: target,
+            p_delta: delta
+          });
+          if (error) throw error;
+          await refreshPairData();
+        } catch (err) {
+          syncStatus.textContent = `Ошибка записи: ${err.message || err}`;
+        } finally {
+          state.busy = false;
+          render();
+        }
+      });
+    });
+
+    // Автоподключение, если код пары и роль уже сохранены
+    if (state.role && state.pairCode) {
+      selectRoleAndConnect(state.role);
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>
