@@ -1176,6 +1176,10 @@
       }
     }
 
+    document.querySelectorAll('.role-card-btn').forEach((btn) => {
+      btn.addEventListener('click', () => selectRoleAndConnect(btn.dataset.role));
+    });
+
 		/* ── Меню «⋯» ── */
 		const menuBtn = document.getElementById('menuBtn');
 		const menuDropdown = document.getElementById('menuDropdown');
