@@ -758,7 +758,11 @@
         const reg = await navigator.serviceWorker.ready;
         let perm = Notification.permission;
         if (perm === 'default') perm = await Notification.requestPermission();
-        if (perm !== 'granted') return;
+
+        if (perm !== 'granted') {
+          syncStatus.textContent = `push: разрешение ${perm}`;
+          return;
+        }
 
         let sub = await reg.pushManager.getSubscription();
         if (!sub) {
@@ -776,6 +780,8 @@
           auth: raw.keys.auth
         }, { onConflict: 'endpoint' });
       } catch (err) {
+        // ← а это правка 1: вместо старого catch с одним console.warn
+        syncStatus.textContent = `push: ${err.message || err}`;
         console.warn('push init:', err);
       }
     }
