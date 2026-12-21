@@ -160,7 +160,6 @@
 
     .icon-btn:active { transform: scale(0.95); }
 
-    /* Вкладки Главная / История */
     .tabs-bar {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -249,6 +248,7 @@
       margin: 2px auto 0;
       width: 100%;
       min-height: 270px;
+      cursor: pointer;
     }
 
     .star-visual {
@@ -300,6 +300,11 @@
       margin-bottom: 4px;
     }
 
+    .star-delta.reaction {
+      font-size: 28px;
+      line-height: 1.1;
+    }
+
     .star-title {
       font-size: 38px;
       font-weight: 700;
@@ -346,11 +351,7 @@
       box-shadow: var(--shadow);
     }
 
-    .reaction-btn.active {
-      border-color: #d96b94;
-      background: var(--surface-2);
-    }
-
+    .reaction-btn:active { transform: scale(0.96); }
     .reaction-emoji { font-size: 26px; line-height: 1; }
 
     .total-pill {
@@ -380,6 +381,7 @@
     }
     .total-sep { color: var(--muted); }
 
+    /* Панель произвольных ± — раскрывается тапом по звезде */
     .controls-box {
       background: var(--pill-bg);
       border: 1.5px solid var(--pill-border);
@@ -387,6 +389,8 @@
       padding: 12px;
       box-shadow: var(--shadow);
     }
+
+    .controls-box.collapsed { display: none; }
 
     .controls-header {
       display: flex;
@@ -471,7 +475,9 @@
     .action-pill.beg { background: var(--beg-bg); }
     .action-pill.note { background: var(--note-bg); }
     .action-pill.gift { background: var(--gift-bg); }
+    .action-pill.paw { background: var(--extra-bg); }
     .action-pill:active { transform: scale(0.97); }
+    .action-pill.full { grid-column: 1 / -1; }
 
     .history-panel {
       background: var(--pill-bg);
@@ -501,6 +507,8 @@
       font-weight: 800;
       cursor: pointer;
     }
+
+    .mini-chip:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .history-list {
       list-style: none;
@@ -556,13 +564,11 @@
       </div>
     </header>
 
-    <!-- Вкладки Главная / История -->
     <nav id="tabsBar" class="tabs-bar hidden">
       <button id="tabMainBtn" class="tab-btn active" type="button">Главная</button>
       <button id="tabHistoryBtn" class="tab-btn" type="button">История</button>
     </nav>
 
-    <!-- Единый экран смены/ввода комнаты и роли (п. 2) -->
     <section id="setupScreen" class="card-panel">
       <div style="font-size: 24px; font-weight: 700;">Комната / код пары</div>
       <input
@@ -588,9 +594,9 @@
       <div id="setupStatus" class="status-line" style="margin-top: 10px;"></div>
     </section>
 
-    <!-- Вкладка 1: Главная -->
     <main id="mainTab" class="hidden" style="display: flex; flex-direction: column; gap: 12px;">
-      <section class="star-stage">
+      <!-- Тап по сцене звезды открывает/закрывает панель произвольных ± -->
+      <section class="star-stage" id="starStage" title="Нажми, чтобы открыть панель начислений">
         <div class="star-visual">
           <svg id="starSvg" class="star-svg" viewBox="0 0 260 250" aria-hidden="true">
             <path class="star-mini" d="M44 26 L51 41 L68 43 L55 55 L59 71 L44 63 L29 71 L33 55 L20 43 L37 41 Z" />
@@ -613,16 +619,17 @@
         </div>
       </section>
 
+      <!-- Реакции: комментарии без очков (delta = 0) -->
       <section class="reactions-row">
-        <button class="reaction-btn" type="button" data-reaction="thank you">
+        <button class="reaction-btn" type="button" data-reaction="thank you 🩷">
           <span class="reaction-emoji">🩷</span>
           <span>thank you</span>
         </button>
-        <button class="reaction-btn" type="button" data-reaction="love you">
+        <button class="reaction-btn" type="button" data-reaction="love you 🥰">
           <span class="reaction-emoji">🥰</span>
           <span>love you</span>
         </button>
-        <button class="reaction-btn" type="button" data-reaction="more pls">
+        <button class="reaction-btn" type="button" data-reaction="more pls 🐾">
           <span class="reaction-emoji">🐾</span>
           <span>more pls</span>
         </button>
@@ -637,7 +644,8 @@
         <span id="partnerSummary">партнёр: 0</span>
       </section>
 
-      <section class="controls-box">
+      <!-- Панель произвольных начислений, скрыта по умолчанию -->
+      <section id="controlsBox" class="controls-box collapsed">
         <div class="controls-header">
           <span id="targetHint">Для партнёра:</span>
           <input
@@ -670,14 +678,15 @@
         <span>Hop!</span>
       </button>
 
+      <!-- Нижние кнопки: отправка очков -->
       <section class="bottom-actions">
         <button id="begBtn" class="action-pill beg" type="button">🥺 beg</button>
-        <button id="noteFocusBtn" class="action-pill note" type="button">💌 note</button>
+        <button id="noteBtn" class="action-pill note" type="button">💌 note</button>
         <button id="giftBtn" class="action-pill gift" type="button">🎁 gift</button>
+        <button id="pawBtn" class="action-pill paw full" type="button">🐾 pawkiss</button>
       </section>
     </main>
 
-    <!-- Вкладка 2: История (п. 3) -->
     <section id="historyTab" class="history-panel hidden">
       <div class="history-top">
         <span style="font-size: 24px; font-weight: 700;">История действий</span>
@@ -705,11 +714,21 @@
       theme: 'bunny_theme'
     };
 
+    /* Нижние кнопки — пресеты отправки очков. Дельты и подписи меняем здесь. */
+    const PRESETS = {
+      hero:    { delta: 1,  reason: 'just because ✨' },
+      beg:     { delta: -1, reason: 'pretty please 🥺' },
+      note:    { delta: 5,  reason: 'a little note 💌' },
+      gift:    { delta: 50, reason: 'a gift for you 🎁' },
+      pawkiss: { delta: 10, reason: 'pawkiss 🐾' }
+    };
+
     const STAR_PALETTE = {
       100: { main: '#2da6ff', side: '#58b8ff' },
       50:  { main: '#7bc7ff', side: '#9ad5ff' },
       10:  { main: '#95d2ff', side: '#b4e0ff' },
       1:   { main: '#cbe9ff', side: '#dcefff' },
+      0:   { main: '#c9b6f5', side: '#d8ccfa' },
       '-1':   { main: '#f6b91a', side: '#f9c948' },
       '-10':  { main: '#f26a1b', side: '#f68646' },
       '-50':  { main: '#e52b20', side: '#ee544b' },
@@ -720,12 +739,11 @@
       role: localStorage.getItem(STORAGE_KEYS.role) || null,
       pairCode: localStorage.getItem(STORAGE_KEYS.pairCode) || 'BUNNY-01',
       dark: localStorage.getItem(STORAGE_KEYS.theme) === 'dark',
-      activeTab: 'main', // 'main' | 'history'
+      activeTab: 'main',
       forceSetup: false,
       pairId: null,
       points: { '妻': 0, '夫': 0 },
       history: [],
-      selectedReaction: null,
       busy: false,
       channel: null
     };
@@ -746,6 +764,8 @@
     const streakCount = document.getElementById('streakCount');
     const undoBtn = document.getElementById('undoBtn');
     const heroActionBtn = document.getElementById('heroActionBtn');
+    const starStage = document.getElementById('starStage');
+    const controlsBox = document.getElementById('controlsBox');
     const starSvg = document.getElementById('starSvg');
     const starDelta = document.getElementById('starDelta');
     const starLine2 = document.getElementById('starLine2');
@@ -780,11 +800,14 @@
       return role === '妻' ? '夫' : '妻';
     }
 
-    function formatTime(isoString) {
-      const d = isoString ? new Date(isoString) : new Date();
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mm = String(d.getMinutes()).padStart(2, '0');
-      return `${hh}:${mm}`;
+    /* Относительное время: «1 мин назад», «вчера» */
+    function timeAgo(isoString) {
+      const diff = Math.floor((Date.now() - new Date(isoString).getTime()) / 1000);
+      if (diff < 60) return 'только что';
+      if (diff < 3600) return Math.floor(diff / 60) + ' мин назад';
+      if (diff < 86400) return Math.floor(diff / 3600) + ' ч назад';
+      if (diff < 172800) return 'вчера';
+      return new Date(isoString).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
     }
 
     function isSameLocalDay(isoString) {
@@ -820,7 +843,7 @@
     }
 
     function applyStarColor(delta) {
-      const palette = STAR_PALETTE[delta] || (delta >= 0 ? STAR_PALETTE[10] : STAR_PALETTE['-10']);
+      const palette = STAR_PALETTE[String(delta)] || (delta > 0 ? STAR_PALETTE[10] : STAR_PALETTE['-10']);
       starSvg.querySelector('.star-main-shape').style.fill = palette.main;
       starSvg.querySelectorAll('.star-mini').forEach((el) => {
         el.style.fill = palette.side;
@@ -867,26 +890,31 @@
 
       updateDailyStreak();
 
-      // П. 6: последнее действие оппонента видно как стикер на главной странице и подпись под ним
-      const latestOpponentEvent = state.history.find((ev) => ev.actor !== state.role);
-      if (latestOpponentEvent) {
-        const sign = latestOpponentEvent.delta > 0 ? '+' : '';
-        starDelta.textContent = `${sign}${latestOpponentEvent.delta}`;
-        starLine2.textContent = Math.abs(latestOpponentEvent.delta) === 1 ? 'point' : 'points';
-        applyStarColor(latestOpponentEvent.delta);
-        eventReason.textContent = `"${latestOpponentEvent.reason || 'for being cute'}"`;
-        eventMeta.textContent = `from ${latestOpponentEvent.actor} · ${latestOpponentEvent.time}`;
+      // Звезда показывает последнее событие ПАРЫ (и очки, и реакции)
+      const latest = state.history[0] || null;
+      if (latest) {
+        applyStarColor(latest.delta);
+        if (latest.delta === 0) {
+          starDelta.textContent = latest.reason || '🖤';
+          starDelta.classList.add('reaction');
+          starLine2.textContent = 'points';
+          eventReason.textContent = '';
+        } else {
+          const sign = latest.delta > 0 ? '+' : '';
+          starDelta.textContent = `${sign}${latest.delta}`;
+          starDelta.classList.remove('reaction');
+          starLine2.textContent = Math.abs(latest.delta) === 1 ? 'point' : 'points';
+          eventReason.textContent = `"${latest.reason || 'for being cute'}"`;
+        }
+        eventMeta.textContent = `from ${latest.actor} · ${timeAgo(latest.createdAt)}`;
       } else {
         starDelta.textContent = '+10';
+        starDelta.classList.remove('reaction');
         starLine2.textContent = 'points';
         applyStarColor(10);
         eventReason.textContent = '"waiting for partner"';
         eventMeta.textContent = `room ${state.pairCode}`;
       }
-
-      document.querySelectorAll('.reaction-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.reaction === state.selectedReaction);
-      });
 
       document.querySelectorAll('.delta-chip').forEach((b) => {
         b.disabled = state.busy;
@@ -897,10 +925,12 @@
         historyList.innerHTML = '<li class="history-row"><span style="color: var(--muted);">Пока пусто</span></li>';
       } else {
         historyList.innerHTML = state.history.map((item) => {
-          const sign = item.delta > 0 ? '+' : '';
+          const main = item.delta === 0
+            ? (item.reason || '🖤')
+            : `${item.delta > 0 ? '+' : ''}${item.delta}`;
           return `<li class="history-row">
             <span>${item.time} · ${item.actor} → ${item.target} — ${item.reason}</span>
-            <span>${sign}${item.delta}</span>
+            <span>${main}</span>
           </li>`;
         }).join('');
       }
@@ -971,7 +1001,7 @@
         delta: Number(ev.delta),
         reason: ev.reason || (Number(ev.delta) >= 0 ? 'for being cute' : 'minus point'),
         createdAt: ev.created_at,
-        time: formatTime(ev.created_at)
+        time: timeAgo(ev.created_at)
       }));
 
       syncStatus.textContent = `${state.pairCode} · синхронизировано`;
@@ -996,7 +1026,8 @@
         )
         .on(
           'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'point_events', filter: `pair_id=eq.${pairId}` },
+          // event '*' — чтобы отмена (DELETE из point_events) тоже приходила в реальном времени
+          { event: '*', schema: 'public', table: 'point_events', filter: `pair_id=eq.${pairId}` },
           async () => {
             await refreshPairData();
             triggerStarBump();
@@ -1009,10 +1040,12 @@
         });
     }
 
-    async function applyDelta(delta, customReason) {
+    /* Единая точка отправки: очки (delta != 0) и реакции (delta = 0) */
+    async function sendEvent(delta, customReason) {
       if (!state.role || !state.pairId || state.busy) return;
       const target = getPartner(state.role);
-      const chosenReason = (customReason ?? noteInput.value ?? state.selectedReaction ?? '').trim()
+      const chosenReason = (customReason ?? '').trim()
+        || (noteInput.value || '').trim()
         || (delta >= 0 ? 'for being cute' : 'minus point');
 
       state.busy = true;
@@ -1020,7 +1053,6 @@
       render();
 
       try {
-        // Сначала пробуем RPC с p_reason; если в БД ещё старая сигнатура без p_reason, делаем fallback
         let { error } = await supabase.rpc('apply_bunny_points', {
           p_pair_id: state.pairId,
           p_actor_role: state.role,
@@ -1029,7 +1061,8 @@
           p_reason: chosenReason
         });
 
-        if (error && String(error.message || '').includes('apply_bunny_points')) {
+        // Fallback: старая сигнатура RPC без p_reason
+        if (error && (error.code === '42883' || String(error.message || '').includes('apply_bunny_points'))) {
           const fallback = await supabase.rpc('apply_bunny_points', {
             p_pair_id: state.pairId,
             p_actor_role: state.role,
@@ -1040,7 +1073,7 @@
         }
 
         if (error) throw error;
-        noteInput.value = '';
+        if (customReason === undefined) noteInput.value = '';
         await refreshPairData();
         triggerStarBump();
       } catch (err) {
@@ -1093,36 +1126,23 @@
     });
 
     document.querySelectorAll('.delta-chip').forEach((btn) => {
-      btn.addEventListener('click', () => applyDelta(Number(btn.dataset.delta)));
+      btn.addEventListener('click', () => sendEvent(Number(btn.dataset.delta)));
     });
 
-    heroActionBtn.addEventListener('click', () => {
-      applyDelta(10, 'Hop! 🐰');
+    // Тап по звезде — показать/скрыть панель произвольных ±
+    starStage.addEventListener('click', () => {
+      controlsBox.classList.toggle('collapsed');
     });
 
+    heroActionBtn.addEventListener('click', () => sendEvent(PRESETS.hero.delta, PRESETS.hero.reason));
+    document.getElementById('begBtn').addEventListener('click', () => sendEvent(PRESETS.beg.delta, PRESETS.beg.reason));
+    document.getElementById('noteBtn').addEventListener('click', () => sendEvent(PRESETS.note.delta, PRESETS.note.reason));
+    document.getElementById('giftBtn').addEventListener('click', () => sendEvent(PRESETS.gift.delta, PRESETS.gift.reason));
+    document.getElementById('pawBtn').addEventListener('click', () => sendEvent(PRESETS.pawkiss.delta, PRESETS.pawkiss.reason));
+
+    // Реакции уходят как события с delta = 0 — без очков
     document.querySelectorAll('.reaction-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const label = btn.dataset.reaction;
-        state.selectedReaction = state.selectedReaction === label ? null : label;
-        if (state.selectedReaction) {
-          noteInput.value = state.selectedReaction;
-        }
-        render();
-      });
-    });
-
-    document.getElementById('begBtn').addEventListener('click', () => {
-      noteInput.value = '🥺 beg';
-      noteInput.focus();
-      applyAppleEmojis();
-    });
-
-    document.getElementById('noteFocusBtn').addEventListener('click', () => {
-      noteInput.focus();
-    });
-
-    document.getElementById('giftBtn').addEventListener('click', () => {
-      applyDelta(50, '🎁 gift');
+      btn.addEventListener('click', () => sendEvent(0, btn.dataset.reaction));
     });
 
     undoBtn.addEventListener('click', async () => {
