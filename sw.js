@@ -24,11 +24,9 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  // всё, кроме запросов к Supabase, шрифтов и twemoji — только сеть, без кэша
   const isData = url.hostname.includes('supabase.co');
   if (isData || e.request.method !== 'GET') return;
 
-  // шрифты и twemoji — кэш-при-использовании
   const isAsset =
     url.hostname.includes('fonts.googleapis.com') ||
     url.hostname.includes('fonts.gstatic.com') ||
@@ -49,7 +47,6 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // оболочка: сначала сеть, при офлайне — кэш
   if (e.request.mode === 'navigate' || url.pathname.endsWith('index.html')) {
     e.respondWith(
       fetch(e.request)
@@ -61,4 +58,30 @@ self.addEventListener('fetch', (e) => {
         .catch(() => caches.match('./index.html'))
     );
   }
+});
+
+/* ── Web Push ── */
+self.addEventListener('push', (e) => {
+  let data = {};
+  try { data = e.data.json(); } catch {}
+  e.waitUntil(
+    self.registration.showNotification(data.title || 'Bunny Points', {
+      body: data.body || '',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      data: { url: './index.html' }
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ('focus' in c) return c.focus();
+      }
+      return clients.openWindow(e.notification.data?.url || './index.html');
+    })
+  );
 });
