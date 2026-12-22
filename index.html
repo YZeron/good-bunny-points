@@ -753,7 +753,10 @@
 
     /* Подписка на push: спрашиваем разрешение и сохраняем подписку в БД */
     async function initPush() {
-      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !state.pairId) return;
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !state.pairId) {
+        syncStatus.textContent = `push: sw=${'serviceWorker' in navigator}, push=${'PushManager' in window}, pair=${Boolean(state.pairId)}`;
+        return;
+      }
       try {
         const reg = await navigator.serviceWorker.ready;
         let perm = Notification.permission;
